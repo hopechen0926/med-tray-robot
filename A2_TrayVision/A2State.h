@@ -86,4 +86,4 @@ bool hasBase = false;
 uint32_t resultSeq = 0;         // 每回報一次 +1，網頁用來判斷有沒有新結果
 String lastError = "";
 
-Stream *link = nullptr;         // 指令收發的序列埠
+Stream *a3Link = nullptr;         // 指令收發的序列埠

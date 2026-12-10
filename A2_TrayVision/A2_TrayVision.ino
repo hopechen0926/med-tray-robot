@@ -58,8 +58,8 @@ void lightOff() {
 
 // 非阻塞讀一行指令；沒有完整指令時回傳 CMD_NONE
 int readCommand() {
-  while (link && link->available()) {
-    char c = (char)link->read();
+  while (a3Link && a3Link->available()) {
+    char c = (char)a3Link->read();
     if (c == '\n' || c == '\r') {
       String s = lineBuf;
       lineBuf = "";
@@ -98,13 +98,13 @@ void sendCounts(const char *tag) {
     s += ',';
     s += result.counts[k];
   }
-  link->println(s);
-  if (link != &Serial) Serial.println("# sent: " + s);
+  a3Link->println(s);
+  if (a3Link != &Serial) Serial.println("# sent: " + s);
 }
 
 void sendLine(const String &s) {
-  link->println(s);
-  if (link != &Serial) Serial.println("# sent: " + s);
+  a3Link->println(s);
+  if (a3Link != &Serial) Serial.println("# sent: " + s);
 }
 
 // =====================================================================
@@ -230,9 +230,9 @@ void setup() {
   delay(800);
 #if A3_LINK_UART
   Serial1.begin(LINK_BAUD, SERIAL_8N1, A3_LINK_RX, A3_LINK_TX);
-  link = &Serial1;
+  a3Link = &Serial1;
 #else
-  link = &Serial;
+  a3Link = &Serial;
 #endif
   rst();
 }
