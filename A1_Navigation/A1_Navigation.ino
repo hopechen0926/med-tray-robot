@@ -48,8 +48,8 @@ unsigned long pauseStartMs = 0;
 // =====================================================================
 
 void sendLine(const String &s) {
-  link->println(s);
-  if (link != &Serial) Serial.println("# sent: " + s);
+  a3Link->println(s);
+  if (a3Link != &Serial) Serial.println("# sent: " + s);
 }
 
 void handleLine(String s) {
@@ -68,8 +68,8 @@ void handleLine(String s) {
 }
 
 void readLink() {
-  while (link && link->available()) {
-    char c = (char)link->read();
+  while (a3Link && a3Link->available()) {
+    char c = (char)a3Link->read();
     if (c == '\n' || c == '\r') {
       if (lineBuf.length()) handleLine(lineBuf);
       lineBuf = "";
@@ -304,9 +304,9 @@ void setup() {
   delay(800);
 #if A3_LINK_UART
   Serial1.begin(LINK_BAUD, SERIAL_8N1, A3_LINK_RX, A3_LINK_TX);
-  link = &Serial1;
+  a3Link = &Serial1;
 #else
-  link = &Serial;
+  a3Link = &Serial;
 #endif
   rst();
 }

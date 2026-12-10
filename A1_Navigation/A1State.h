@@ -125,4 +125,4 @@ float yawDeg = 0;           // 累積偏航角，右轉為正
 int tofCm = 999;            // 前方距離
 float distanceCm = 0;       // 由測速模組換算的累積里程
 
-Stream *link = nullptr;
+Stream *a3Link = nullptr;
