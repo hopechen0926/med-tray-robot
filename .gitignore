@@ -1,0 +1,9 @@
+# 電腦模擬編譯出來的執行檔
+*.out
+*.exe
+nav_sim
+task_sim
+test_vision
+grafcet_sim
+.DS_Store
+build/
