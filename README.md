@@ -8,7 +8,15 @@
 | `A2_TrayVision/` | A2 托盤視覺確認 | 拍藥盤、三格各數幾顆藥丸 |
 | `A3_TaskManager/` | A3 任務管理與互動（主控） | 觸控 LCD、指揮 A1／A2、判斷有沒有拿對藥、通報 |
 
-開發板一律選 **ESP32S3 Dev Module**，esp32 套件 **2.0.14**。
+開發板一律選 **ESP32S3 Dev Module**，esp32 套件 **2.0.14**，用 Arduino IDE 1.8.19 編譯。A1、A2 是 ESP32-S3 DevKitC 類型的板子，A3 是 **ESP32-S3-DevKitM-1**（腳位排列不同，接線前先對照板子上的絲印）。
+
+**12/22 Demo 已完成**：三塊實機以 UART 整合，跑完一趟送藥流程；車子太重，A1 以架空方式展示（見下方「Demo 版設定」）。
+
+| Demo 影片 | 連結 |
+| --- | --- |
+| 三模組整合 | https://youtube.com/shorts/Cf53pIvPjJg |
+| A1 避障 | https://youtu.be/s8LguLUJSSk |
+| A2 托盤視覺 | https://youtube.com/shorts/r73h0AgbRb0 |
 
 ## 三塊板子怎麼接
 
@@ -16,22 +24,22 @@
             A3（主控 + 觸控 LCD）
    Serial1  TX18 ──────▶ RX18  A1（車子）
             RX17 ◀────── TX21
-   Serial2  TX7  ──────▶ RX18  A2（相機）
+   Serial2  TX7  ──────▶ RX1   A2（相機）
             RX6  ◀────── TX21
-            GND ─────── GND ─────── GND   （三塊一定要共地）
+            GND ─────── GND ─────── GND   （三塊一定要共地，可以都接到車上麵包板的 GND 排）
 ```
 
-## 腳位總表（★ 待確認，以實際接線為準）
+## 腳位總表（12/22 Demo 實際接線）
 
 | 板子 | 用途 | 腳位 |
 | --- | --- | --- |
 | A1 | L298N 左輪 ENA / IN1 / IN2 | 4 / 5 / 6 |
 | A1 | L298N 右輪 IN3 / IN4 / ENB | 7 / 15 / 16 |
-| A1 | 測速模組左 / 右 | 1 / 2 |
+| A1 | 測速模組左 / 右（Demo 版沒裝，`ENC_COUNT 0`） | 1 / 2 |
 | A1 | I2C（MPU9255、VL53L0X）SDA / SCL | 8 / 9 |
 | A1 | 接 A3 RX / TX | 18 / 21 |
 | A2 | OV7725 相機 | 4～17（同第 12 週，整塊板子給相機用） |
-| A2 | 接 A3 RX / TX | 18 / 21 |
+| A2 | 接 A3 RX / TX | 1 / 21（GPIO18 被占用，RX 改用 1） |
 | A3 | 觸控 LCD | CS 10、MOSI 11、SCLK 12、MISO 13、DC 9、RST 8、T_CS 16 |
 | A3 | 接 A1 RX / TX | 17 / 18 |
 | A3 | 接 A2 RX / TX | 6 / 7 |
@@ -74,10 +82,32 @@ A2 只負責數顆數，**有沒有拿對藥由 A3 判斷**。
 
 ## 整合步驟建議
 
-1. **各自測**：三個模組的 `LINKS_ON_USB`／`A3_LINK_UART` 都先保持測試模式，用 Serial Monitor 打指令（各 README 有範例）。
-2. **A3 + A2**：A2 改 `A3_LINK_UART 1`、A3 改 `LINKS_ON_USB 0`，接 TX/RX/GND。A1 還沒接時，A3 狀態列的 A1 會是紅燈，按 Bed 後會通報 A1 OFFLINE，這是正常的。
-3. **A3 + A1**：A1 改 `A3_LINK_UART 1`，接上後跑完整流程。
-4. **實地調路線**：依 Demo 場地量距離，改 A1 的 `ROUTE_BED1`～`ROUTE_BED3`。
+1. **各自測**：A3 的 `LINK_MODE` 設 1、A1／A2 的 `A3_LINK_UART` 設 0，用 Serial Monitor 打指令（各 README 有範例）。
+2. **A3 + A2**：A2 改 `A3_LINK_UART 1`、A3 的 `LINK_MODE` 設 2（A1 繼續用 Serial Monitor 假裝），接 TX/RX/GND。
+3. **A3 + A1**：A1 改 `A3_LINK_UART 1`、A3 的 `LINK_MODE` 設 3（A2 用 Serial Monitor 假裝），或 A2 已接好就直接設 0。
+4. **三塊整合**：A3 的 `LINK_MODE` 設 0。LCD 右上角 A1、A2 兩個點都是綠的代表連線正常，紅的就檢查那一組 TX/RX/GND。
+5. **實地調路線**：依 Demo 場地量距離，改 A1 的 `ROUTE_BED1`～`ROUTE_BED3`。
+
+每次改完設定都要**重新燒錄那一塊**：先關掉舊的 Arduino 視窗（不儲存）再重開，燒錄時只插那一塊，避免選錯連接埠。A3 開機會印出 `LINK_MODE`，先確認是新版本。
+
+## Demo 版設定（12/22）
+
+| 板子 | 設定 | 說明 |
+| --- | --- | --- |
+| A1 | `A3_LINK_UART 1` | 從 A3 收指令（USB 的 Serial Monitor 只能看除錯訊息） |
+| A1 | `BENCH_MODE 1` | 車子架空，轉彎角度用時間估算；放地上跑要改回 0 |
+| A1 | `ENC_COUNT 0` | 沒裝測速模組，距離用時間估算（`CM_PER_SEC_AT_CRUISE`） |
+| A1 | 路線只直行 | 第 1／2／3 床：100／150／200 cm；回程照樣轉 180° → 直行 → 轉 180°。原本的轉彎路線留在 `A1State.h` 註解 |
+| A1 | `PWM_CRUISE 140`、`PWM_SLOW 120`、`PWM_TURN 140` | 從 170／130／150 調小 |
+| A2 | `IMAGE_SOURCE_PHONE 0`、`A3_LINK_UART 1` | 用 OV7725 相機；門檻 17、最小面積 17（木桌鋪白紙） |
+| A3 | `LINK_MODE 0`、`TOUCH_CAL` 已寫入 | 三塊整合；開機不用再校正觸控 |
+
+## 已知的硬體限制
+
+- **車子太重**：三塊板子、LCD、麵包板和電池都裝上後，減速馬達推不動，只能架空展示。
+- **兩輪輪流轉**：程式同時送出相同 PWM，但 AA 電池帶不動兩顆馬達，兩輪會輪流轉；調小 PWM 也沒改善，需要換電流較大的電池或馬達驅動。
+- **L298N 約吃掉 2 V**：電池用 4＋2 顆 AA 串聯（約 9 V）接 12V 端子。
+- **杜邦線接觸不良**：多數故障來自線鬆脫（例如 VL53L0X 的 GND），整合前先逐條確認。
 
 ## 電腦上的測試
 
@@ -90,4 +120,4 @@ cd A2_TrayVision/test  && g++ -std=c++17 -I. -o grafcet_sim grafcet_sim.cpp && .
 cd A3_TaskManager/test && g++ -std=c++17 -I. -o task_sim task_sim.cpp && ./task_sim
 ```
 
-**注意**：這些模擬只驗證流程邏輯，程式還沒用 Arduino IDE 實際編譯過；第一次上傳時如果有編譯錯誤，把錯誤訊息貼上來就可以修。
+這些模擬只驗證流程邏輯，不需要改設定就能跑：模擬時程式一律走 USB 的 `Serial`、A2 一律用手機模式。實機程式已用 Arduino IDE 編譯並在 12/22 Demo 上執行。
