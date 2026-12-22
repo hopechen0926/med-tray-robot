@@ -150,7 +150,9 @@ void uiInit() {
   pinMode(LED_GREEN, OUTPUT);
   pinMode(LED_RED, OUTPUT);
   setLeds(false, false);
+  Serial.println("# [A3] LCD init...");
   tft.init();
+  Serial.println("# [A3] LCD init done");
   tft.setRotation(1);
   tft.fillScreen(TFT_BLACK);
   bool hasCal = false;

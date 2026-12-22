@@ -10,13 +10,19 @@
 //  設定
 // =====================================================================
 
-// 連線方式：
-//   1 = 自己測試：A1、A2 都還沒接時，用 USB Serial Monitor 假裝它們回覆
+// 連線方式 LINK_MODE：
+//   1 = 自己測試：A1、A2 都用 USB Serial Monitor 假裝
 //       輸入 A1:ARRIVED,1 代表 A1 送來 ARRIVED,1；輸入 A2:BASE,2,3,1 代表 A2 送來 BASE,2,3,1
+//   2 = A2 已接上、A1 還沒：A2 走 Serial2（真的），A1 用 USB 假裝
+//   3 = A1 已接上、A2 還沒：A1 走 Serial1（真的），A2 用 USB 假裝
 //   0 = 整合：A1 接 Serial1、A2 接 Serial2
-#ifndef LINKS_ON_USB
-#define LINKS_ON_USB 1
+#ifdef LINKS_ON_USB              // 舊設定相容（電腦模擬用）
+#define LINK_MODE (LINKS_ON_USB ? 1 : 0)
+#else
+#define LINK_MODE 0
 #endif
+#define A1_ON_USB (LINK_MODE == 1 || LINK_MODE == 2)
+#define A2_ON_USB (LINK_MODE == 1 || LINK_MODE == 3)
 
 const int A1_RX = 17, A1_TX = 18;   // ★ 待確認：接 A1 的 TX／RX（交叉接、共地）
 const int A2_RX = 6, A2_TX = 7;     // ★ 待確認：接 A2 的 TX／RX
@@ -25,7 +31,7 @@ const uint32_t LINK_BAUD = 115200;
 // 觸控 LCD 的腳位設定在 TFT_eSPI 的 User_Setup.h（第 7 週講義），這裡不用設。
 // 觸控校正值：第一次開機會自動跑三點校正並把 5 個數字印到 Serial Monitor，
 // 把它們填到這裡，之後就不用每次校正。全部為 0 = 開機時校正。
-uint16_t TOUCH_CAL[5] = {0, 0, 0, 0, 0};
+uint16_t TOUCH_CAL[5] = {276, 3397, 376, 3311, 1};  // 12/22 校正值
 
 const int BUZZER_PIN = 15;          // ★ 待確認：無源蜂鳴器
 const int LED_GREEN = 1;            // ★ 待確認

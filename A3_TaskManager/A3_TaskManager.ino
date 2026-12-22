@@ -50,12 +50,15 @@ String missionResult = "";
 //  通訊（並行分支）
 // =====================================================================
 
-#if LINKS_ON_USB
-// 自己測試：送出的指令印成 ">A1 GO,1"；在 Serial Monitor 輸入 "A1:ARRIVED,1" 假裝 A1 回覆
+// 用 USB 假裝的模組：送出的指令印成 ">A1 GO,1"；在 Serial Monitor 輸入 "A1:ARRIVED,1" 假裝它回覆
+#if A1_ON_USB
 void sendA1(const String &s) { Serial.println(">A1 " + s); }
-void sendA2(const String &s) { Serial.println(">A2 " + s); }
 #else
 void sendA1(const String &s) { Serial1.println(s); Serial.println("# to A1: " + s); }
+#endif
+#if A2_ON_USB
+void sendA2(const String &s) { Serial.println(">A2 " + s); }
+#else
 void sendA2(const String &s) { Serial2.println(s); Serial.println("# to A2: " + s); }
 #endif
 
@@ -110,22 +113,37 @@ String bufUsb = "", bufA1 = "", bufA2 = "";
 
 void commTask() {
   String line;
-#if LINKS_ON_USB
+#if A1_ON_USB || A2_ON_USB
   while (readLine(Serial, bufUsb, line)) {
-    if (line.startsWith("A1:")) handleA1(line.substring(3));
-    else if (line.startsWith("A2:")) handleA2(line.substring(3));
-    else Serial.println("# type A1:<msg> or A2:<msg>, e.g. A2:BASE,2,3,1");
+    if (A1_ON_USB && line.startsWith("A1:")) handleA1(line.substring(3));
+    else if (A2_ON_USB && line.startsWith("A2:")) handleA2(line.substring(3));
+    else Serial.println(A2_ON_USB ? "# type A1:<msg> or A2:<msg>, e.g. A2:BASE,2,3,1"
+                                  : "# type A1:<msg>, e.g. A1:ARRIVED,1");
   }
-  a1Online = a2Online = true;  // 測試模式不送心跳
-#else
+#endif
+#if !A1_ON_USB
   while (readLine(Serial1, bufA1, line)) handleA1(line);
+#endif
+#if !A2_ON_USB
   while (readLine(Serial2, bufA2, line)) handleA2(line);
-  if (millis() - lastPingMs >= PING_EVERY_MS) {
+#endif
+  if (millis() - lastPingMs >= PING_EVERY_MS) {  // 心跳只送給真的接上的模組
     lastPingMs = millis();
+#if !A1_ON_USB
     Serial1.println("PING");
+#endif
+#if !A2_ON_USB
     Serial2.println("PING");
+#endif
   }
+#if A1_ON_USB
+  a1Online = true;  // USB 假裝的模組不檢查心跳
+#else
   a1Online = (a1LastPong != 0) && (millis() - a1LastPong < OFFLINE_AFTER_MS);
+#endif
+#if A2_ON_USB
+  a2Online = true;
+#else
   a2Online = (a2LastPong != 0) && (millis() - a2LastPong < OFFLINE_AFTER_MS);
 #endif
 }
@@ -337,10 +355,15 @@ bool lastA1 = false, lastA2 = false;
 void setup() {
   Serial.begin(115200);
   delay(800);
-#if !LINKS_ON_USB
+  Serial.println("# [A3] booting...");
+#if !A1_ON_USB
   Serial1.begin(LINK_BAUD, SERIAL_8N1, A1_RX, A1_TX);
+#endif
+#if !A2_ON_USB
   Serial2.begin(LINK_BAUD, SERIAL_8N1, A2_RX, A2_TX);
 #endif
+  Serial.printf("# [A3] LINK_MODE=%d  A1:%s  A2:%s\n", LINK_MODE,
+                A1_ON_USB ? "USB(type A1:...)" : "UART", A2_ON_USB ? "USB(type A2:...)" : "UART");
   rst();
 }
 

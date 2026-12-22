@@ -51,7 +51,7 @@
 
 ## 還沒接 A1、A2 時怎麼測
 
-`A3State.h` 保持 `LINKS_ON_USB 1`。A3 送給 A1、A2 的指令會印在 Serial Monitor（例如 `>A1 GO,2`），你在 Serial Monitor（115200，換行選 NL）輸入 A1、A2 的回覆：
+`A3State.h` 的 `LINK_MODE` 設 `1`（A1、A2 都用 USB 假裝）。A3 送給 A1、A2 的指令會印在 Serial Monitor（例如 `>A1 GO,2`），你在 Serial Monitor（115200，換行選 NL）輸入 A1、A2 的回覆：
 
 ```
 （按 LOADED）        → 看到 >A2 BASE
@@ -76,7 +76,7 @@ A1:HOME              → 回到待命
 | 床位顯示名稱 | `BED_NAME` |
 | 多久沒簽收就通報 | `SIGN_TIMEOUT_MS`（預設 120 秒，Demo 時可改短） |
 | 提醒幾次才通報 | `MAX_REMINDERS` |
-| 整合時 | `LINKS_ON_USB` 改成 `0` |
+| 連線方式 | `LINK_MODE`：1 = A1、A2 都用 USB 假裝；2 = A2 真的接上、A1 用 USB 假裝；3 = A1 真的接上、A2 用 USB 假裝；0 = 三塊整合（Demo 用 0）。開機時 Serial Monitor 會印出目前的 `LINK_MODE`，燒錄後先確認 |
 | 推播到手機 | 在 `A3_TaskManager.ino` 的 `notifyCaregiver()` 加上 WiFi 通知（目前只印在 Serial） |
 
 LCD 內建字型不支援中文，所以畫面用英文。
