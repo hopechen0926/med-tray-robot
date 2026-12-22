@@ -1,5 +1,9 @@
 // 電腦模擬用的「假硬體」：用簡單的運動模型取代馬達、測速模組、九軸、VL53L0X
 #pragma once
+// STATUS 指令用到的變數（實機由 Hardware.h 提供）
+bool tofReady = true;
+int tofRawMm = 0;
+volatile long encL = 0, encR = 0;
 #include <cmath>
 
 namespace sim {
@@ -43,6 +47,7 @@ void setMotors(int left, int right) {
 }
 void stopMotors() { setMotors(0, 0); }
 bool hardwareInit() { sim::lastMs = simNowMs; return true; }
+void gyroCalibrate() { yawDeg = 0; }
 void updateSensors() {
   sim::step();
   yawDeg = sim::theta;

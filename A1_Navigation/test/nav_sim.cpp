@@ -37,7 +37,7 @@ int main() {
   runUntil("# [A1] ready", 2);
   pose("start");
 
-  puts("\n== 1. GO,1：直行 100 cm、右轉 90°、直行到牆 15 cm；途中 3 秒時有人擋路 2 秒");
+  puts("\n== 1. GO,1：照 ROUTE_BED1 走（Demo 版只直行 100 cm；原版再右轉 90°、直行到牆 15 cm）；途中 3 秒時有人擋路 2 秒");
   Serial.feed("GO,1\n");
   runUntil("#zzz", 3);                          // 先讓它走 3 秒
   sim::obstacleUntil = simNowMs + 2000;         // 接著有人擋在車前 2 秒
@@ -48,7 +48,8 @@ int main() {
   bool arrived = runUntil("ARRIVED,1", 30);
   check(arrived, "到達床邊回報 ARRIVED,1");
   pose("arrived");
-  check(std::abs(sim::y - (sim::ROOM_H - 15)) < 4, "停在牆前約 15 cm");
+  if (ROUTE_BED1[ROUTE_LEN[0] - 1].type == 'W')  // 路線最後一段是「直行到牆」才檢查
+    check(std::abs(sim::y - (sim::ROOM_H - 15)) < 4, "停在牆前約 15 cm");
   check(std::abs(sim::x - 140) < 8, "第一段約走了 100 cm（x≈140）");
   printf("        record:"); for (int i = 0; i < recordLen; i++) printf(" %c%d", record[i].type, record[i].value); puts("");
 
