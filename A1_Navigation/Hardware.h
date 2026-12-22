@@ -20,7 +20,11 @@ static void driveOne(int pinEn, int pinA, int pinB, int pwm, bool reversed) {
 }
 
 // 左右輪 PWM：-255（倒轉）~ 255（正轉）
+int cmdLeft = 0, cmdRight = 0;  // 目前送給馬達的 PWM（沒有測速模組時用來估算距離）
+
 void setMotors(int left, int right) {
+  cmdLeft = left;
+  cmdRight = right;
   driveOne(PIN_ENA, PIN_IN1, PIN_IN2, left, MOTOR_L_REVERSED);
   driveOne(PIN_ENB, PIN_IN3, PIN_IN4, right, MOTOR_R_REVERSED);
 }
@@ -43,7 +47,17 @@ void IRAM_ATTR isrEncR() {
 
 // 測速模組只會數格數，不分方向，所以原地轉彎時里程也會增加；
 // 程式只在直行時用里程，每段開始時記下起點，所以不影響。
+unsigned long lastDistUs = 0;
+
 void updateDistance() {
+  if (ENC_COUNT == 0) {  // 沒有測速模組：兩輪都往前時，用 PWM 比例 × 車速 × 時間估算
+    unsigned long now = micros();
+    float dt = (now - lastDistUs) / 1e6f;
+    lastDistUs = now;
+    if (cmdLeft > 0 && cmdRight > 0)
+      distanceCm += CM_PER_SEC_AT_CRUISE * ((cmdLeft + cmdRight) / 2.0f / PWM_CRUISE) * dt;
+    return;
+  }
   long l, r;
   noInterrupts();
   l = encL; r = encR;
@@ -90,11 +104,24 @@ bool gyroInit() {
   return true;
 }
 
+// 重新校正陀螺儀零點（CAL 指令，車子要靜止）
+void gyroCalibrate() {
+  stopMotors();
+  gyroInit();
+  yawDeg = 0;
+}
+
 // 積分陀螺儀角速度得到偏航角（右轉為正）。晶片朝上平放時，右轉的 Z 軸角速度為負。
 void updateYaw() {
   unsigned long now = micros();
   float dt = (now - lastYawUs) / 1e6f;
   lastYawUs = now;
+#if BENCH_MODE
+  // 架空：車身不會轉，改用送給馬達的方向估算（左進右退 = 右轉）
+  if (cmdLeft > 0 && cmdRight < 0) yawDeg += BENCH_TURN_DPS * dt;
+  else if (cmdLeft < 0 && cmdRight > 0) yawDeg -= BENCH_TURN_DPS * dt;
+  return;
+#endif
   float rate = (readGyroZRaw() - gyroBiasZ) / GYRO_LSB_PER_DPS;
   yawDeg += -rate * YAW_SIGN * dt;
 }
@@ -102,6 +129,7 @@ void updateYaw() {
 // ---------------- VL53L0X ----------------
 VL53L0X tof;
 bool tofReady = false;
+int tofRawMm = 0;  // 感測器原始讀值（mm）
 
 bool tofInit() {
   tof.setTimeout(100);
@@ -115,7 +143,9 @@ void updateTof() {
   if (!tofReady) return;
   if ((tof.readReg(VL53L0X::RESULT_INTERRUPT_STATUS) & 0x07) == 0) return;
   uint16_t mm = tof.readRangeContinuousMillimeters();
-  if (!tof.timeoutOccurred() && mm < 2000) tofCm = mm / 10;
+  bool to = tof.timeoutOccurred();
+  tofRawMm = to ? -1 : mm;  // 除錯用：-1 = 逾時；8190 左右 = 前方沒有東西
+  if (!to && mm < 2000) tofCm = mm / 10;
   else tofCm = 999;  // 太遠或量不到
 }
 
@@ -126,8 +156,10 @@ bool hardwareInit() {
   pinMode(PIN_ENA, OUTPUT); pinMode(PIN_ENB, OUTPUT);
   stopMotors();
 
-  pinMode(PIN_ENC_L, INPUT_PULLUP);
-  attachInterrupt(digitalPinToInterrupt(PIN_ENC_L), isrEncL, RISING);
+  if (ENC_COUNT >= 1) {
+    pinMode(PIN_ENC_L, INPUT_PULLUP);
+    attachInterrupt(digitalPinToInterrupt(PIN_ENC_L), isrEncL, RISING);
+  }
   if (ENC_COUNT == 2) {
     pinMode(PIN_ENC_R, INPUT_PULLUP);
     attachInterrupt(digitalPinToInterrupt(PIN_ENC_R), isrEncR, RISING);
@@ -135,8 +167,12 @@ bool hardwareInit() {
 
   Wire.begin(I2C_SDA, I2C_SCL);
   bool ok = gyroInit();
+  lastDistUs = micros();
   tofReady = tofInit();
   if (!tofReady) Serial.println("# [A1] VL53L0X init failed");
+#if BENCH_MODE
+  Serial.println("# [A1] BENCH_MODE: 架空展示，轉彎角度用時間估算");
+#endif
   return ok && tofReady;
 }
 

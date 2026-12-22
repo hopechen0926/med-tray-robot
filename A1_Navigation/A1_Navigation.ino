@@ -58,6 +58,16 @@ void handleLine(String s) {
   if (s.length() == 0 || s[0] == '#') return;
   if (s == "PING") { sendLine("PONG"); return; }
   if (s == "STOP") { stopRequest = true; return; }
+  if (s == "STATUS") {  // 除錯用：印出目前感測值
+    Serial.printf("# tof=%d cm (%s)  yaw=%.1f deg  dist=%.1f cm  encL=%ld  encR=%ld\n",
+                  tofCm, tofReady ? "ok" : "INIT FAILED", yawDeg, distanceCm, (long)encL, (long)encR);
+    return;
+  }
+  if (s == "CAL") {  // 重新校正陀螺儀（只在待命時，車子要靜止）
+    if (X1 == 1) gyroCalibrate();
+    else Serial.println("# CAL only in X1 (idle)");
+    return;
+  }
   if (s == "BACK") { pendingCmd = CMD_BACK; return; }
   if (s.startsWith("GO,")) {
     pendingBed = s.substring(3).toInt();
@@ -177,7 +187,7 @@ void grafcet0() {
 void action0() {
   if (X0 == 1) {  // 初始化：車子要靜止，陀螺儀才校正得準
     bool ok = hardwareInit();
-    Serial.println(ok ? "# [A1] ready. commands: GO,1~3 / BACK / STOP / PING"
+    Serial.println(ok ? "# [A1] ready. commands: GO,1~3 / BACK / STOP / PING / STATUS / CAL"
                       : "# [A1] ready, but some sensor failed (see above)");
     initDone = true;
   }
@@ -298,11 +308,34 @@ void action0() {
 }
 
 // =====================================================================
+//  除錯（並行分支）：定時印出目前步驟與感測值
+//  以 # 開頭，接 A3 時 A3 會直接忽略
+// =====================================================================
+
+unsigned long lastDebugMs = 0;
+
+int activeStep() {
+  int xs[] = {X0, X1, X2, X3, X4, X5, X6, X7, X8};
+  for (int i = 0; i < 9; i++) if (xs[i] == 1) return i;
+  return -1;
+}
+
+void debugPrint() {
+  if (DEBUG_PRINT_MS == 0 || millis() - lastDebugMs < DEBUG_PRINT_MS) return;
+  lastDebugMs = millis();
+  if (!tofReady) Serial.printf("# X%d  tof=INIT FAILED", activeStep());
+  else if (tofCm >= 999) Serial.printf("# X%d  tof=out of range (raw=%d)", activeStep(), tofRawMm);
+  else Serial.printf("# X%d  tof=%d cm", activeStep(), tofCm);
+  Serial.printf("  yaw=%.1f deg  dist=%.1f cm  encL=%ld  encR=%ld\n",
+                yawDeg, distanceCm, (long)encL, (long)encR);
+}
+
+// =====================================================================
 
 void setup() {
   Serial.begin(115200);
   delay(800);
-#if A3_LINK_UART
+#if A3_LINK_UART && !defined(A1_HOST_SIM)  // 電腦模擬一律走 Serial
   Serial1.begin(LINK_BAUD, SERIAL_8N1, A3_LINK_RX, A3_LINK_TX);
   a3Link = &Serial1;
 #else
@@ -315,4 +348,5 @@ void loop() {
   updateSensors();
   readLink();
   grafcet0();
+  debugPrint();
 }
