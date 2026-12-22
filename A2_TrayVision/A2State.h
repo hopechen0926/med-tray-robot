@@ -12,11 +12,11 @@
 // =====================================================================
 
 // 影像來源：1 = 手機拍照上傳（相機到貨前用，和 CoinLab 一樣）；0 = OV7725
-#define IMAGE_SOURCE_PHONE 1
+#define IMAGE_SOURCE_PHONE 0
 
 // 指令來源：0 = USB Serial Monitor（自己測試）；1 = 接 A3 的 UART（整合時）
-#define A3_LINK_UART 0
-const int A3_LINK_RX = 18;   // ★ 待確認：A2 收（接 A3 的 TX）；避開 GPIO4~17（相機）、19/20（USB）
+#define A3_LINK_UART 1
+const int A3_LINK_RX = 1;    // A2 收（接 A3 的 TX GPIO7）；18 已被占用，改用 GPIO1。避開 GPIO4~17（相機）、19/20（USB）
 const int A3_LINK_TX = 21;   // ★ 待確認：A2 送（接 A3 的 RX）
 const uint32_t LINK_BAUD = 115200;
 
@@ -39,8 +39,8 @@ const int ROI_COUNT = 3;
 
 // 影像處理參數（網頁滑桿可以即時調整）
 vision::Params params = {
-  30,   // threshold：和底色差多少才算藥丸
-  20,   // minArea：小於這個面積當雜點
+  17,   // threshold：和底色差多少才算藥丸（12/21 木頭桌面實測）
+  17,   // minArea：小於這個面積當雜點（藥丸約 44~77 像素）
   0,    // pillArea：單顆藥丸面積；0 = 一塊算一顆
 };
 

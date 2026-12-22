@@ -83,7 +83,7 @@ int readCommand() {
 
 // A21 影像擷取：成功時 frame[] 內是 160×120 RGB565
 bool captureFrame() {
-#if IMAGE_SOURCE_PHONE
+#if IMAGE_SOURCE_PHONE || defined(A2_HOST_SIM)  // 電腦模擬一律用手機模式
   return hasUploadedFrame;            // 手機模式：用最近一次上傳的照片
 #else
   if (!cameraReady) return false;
@@ -152,7 +152,7 @@ void grafcet0() {
 void action0() {
   if (X0 == 1) {  // 初始化
     if (LIGHT_PIN >= 0) { pinMode(LIGHT_PIN, OUTPUT); lightOff(); }
-#if !IMAGE_SOURCE_PHONE
+#if !IMAGE_SOURCE_PHONE && !defined(A2_HOST_SIM)
     cameraReady = cameraInit();
 #endif
     webInit();
@@ -170,7 +170,7 @@ void action0() {
       cmd = CMD_NONE;
       retry = 0;
       lightOn();
-#if !IMAGE_SOURCE_PHONE
+#if !IMAGE_SOURCE_PHONE && !defined(A2_HOST_SIM)
       delay(50);  // 等補光穩定
 #endif
     }
@@ -179,7 +179,7 @@ void action0() {
     if (frameFail) {
       retry++;
       Serial.printf("# [A2] capture failed (%d/%d)\n", retry, MAX_RETRY);
-#if !IMAGE_SOURCE_PHONE
+#if !IMAGE_SOURCE_PHONE && !defined(A2_HOST_SIM)
       delay(100);
 #endif
     }
@@ -228,7 +228,7 @@ void action0() {
 void setup() {
   Serial.begin(115200);
   delay(800);
-#if A3_LINK_UART
+#if A3_LINK_UART && !defined(A2_HOST_SIM)  // 電腦模擬一律走 Serial
   Serial1.begin(LINK_BAUD, SERIAL_8N1, A3_LINK_RX, A3_LINK_TX);
   a3Link = &Serial1;
 #else
