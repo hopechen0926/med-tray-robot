@@ -1,6 +1,7 @@
 // 極簡 Arduino 模擬層：只為了在電腦上跑 Grafcet 邏輯（不是真的 Arduino）
 #pragma once
 #include <string>
+#include <unistd.h>  // ESP32 的 Arduino.h 也會帶進 link()、read() 等系統函式
 #include <cstdio>
 #include <cstdarg>
 #include <cstring>
